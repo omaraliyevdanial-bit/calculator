@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Калькулятор с решением</title>
+<meta name="claude:search" content="Чёрно-белый калькулятор с инженерными кнопками, историей примеров и пошаговым решением. Calculator with history and step-by-step solution.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#fff;--fg:#000;--num:#f0f0f0;--op:#dcdcdc;--sci:#fff;--line:#c4c4c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#fff;--num:#171717;--op:#2b2b2b;--sci:#000;--line:#444;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#fff;--num:#171717;--op:#2b2b2b;--sci:#000;--line:#444;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:900 18px Nunito,system-ui,sans-serif}
+main{height:100%;max-width:420px;margin:auto;display:flex;flex-direction:column;padding:12px}
+button{font:inherit;color:var(--fg);background:var(--num);border:0;border-radius:99px;cursor:pointer;transition:transform .15s,background .2s,color .2s}
+button:active{transform:scale(.9)}
+button:focus-visible{outline:3px solid var(--fg)}
+header{display:flex;justify-content:space-between}
+header button,.sheet button.s{padding:10px 18px}
+.screen{flex:1;min-height:90px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:8px;padding:8px 4px;overflow:hidden}
+#ex{font-size:42px;text-align:right;overflow-wrap:anywhere;max-width:100%;overflow-y:auto}
+#res{font-size:26px;opacity:.6;min-height:34px}
+#how{font-size:15px;padding:7px 14px;background:var(--fg);color:var(--bg)}
+#how[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid button{height:min(60px,8vh);font-size:24px}
+.grid .o{background:var(--op);font-size:30px}
+.grid .eq,.on{background:var(--fg)!important;color:var(--bg)!important}
+#wrap{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:.4s cubic-bezier(.2,.8,.2,1)}
+#wrap.open{grid-template-rows:1fr;opacity:1;visibility:visible;margin-bottom:8px}
+#wrap>div{overflow:hidden;min-height:0}
+#sci button{height:min(40px,5.2vh);font-size:17px;background:var(--sci);border:2px solid var(--line)}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:420px;margin:auto;max-height:75%;overflow:auto;background:var(--bg);border:2px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:.45s cubic-bezier(.2,.8,.2,1)}
+.sheet.open{transform:none;visibility:visible}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.item{padding:12px 2px;border-bottom:2px solid var(--num);overflow-wrap:anywhere;animation:up .4s both}
+button.item{display:block;width:100%;text-align:right;background:none;border-radius:0}
+.item small{display:block;font-size:13px;opacity:.6}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+button:disabled{opacity:.3}
+header button,.sheet button.s{display:inline-flex;align-items:center;min-height:48px;vertical-align:middle}
+.sheet button.s[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<header><button id="bh" aria-label="История"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5h4"/></svg></button><button id="bm" aria-expanded="false" aria-label="Инженерные кнопки"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M6 9h5M8.500 6.500v5M13 15h5M15.500 12.500v.01M15.500 17.500v.01"/></svg></button></header>
+<div class="screen"><div id="ex">0</div><div id="res" aria-live="polite"></div><button id="how" hidden>Показать решение</button></div>
+<div id="wrap"><div><div class="grid" id="sci"></div></div></div>
+<div class="grid" id="keys"></div>
+</main>
+<section class="sheet" id="sheet" aria-label="Панель"><div class="top"><span id="st"></span><span><button class="s" id="clr" aria-label="Очистить историю"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button> <button class="s" id="x" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div><div id="list"></div></section>
+<script>
+const $=id=>document.getElementById(id);
+let t=[],deg=true,inv=false,done=false,last=null,hist=[];
+try{hist=JSON.parse(localStorage.getItem('h'))||[]}catch(e){}
+const fmt=v=>{if(Math.abs(v)<1e-12)v=0;return String(+v.toPrecision(12)).replace(/e\+?(-?\d+)/,'×10^$1').replace('.',',')};
+const F=['sin','cos','tan','asin','acos','atan','ln','log','√','abs'];
+
+function parse(tk){
+  const s=tk.join('').match(/\d+(,\d*)?|,\d+|asin|acos|atan|sin|cos|tan|abs|ln|log|./g)||[];
+  let i=0;
+  const bad=()=>{throw Error('Проверьте пример')};
+  const bin=(o,a,b)=>({o,a,b});
+  const expr=()=>{let a=term();while(s[i]=='+'||s[i]=='−')a=bin(s[i++],a,term());return a};
+  const term=()=>{let a=un();for(;;){
+    if(s[i]=='×'||s[i]=='÷')a=bin(s[i++],a,un());
+    else if(s[i]&&(s[i]=='('||s[i]=='π'||s[i]=='e'||F.includes(s[i])))a=bin('×',a,un());
+    else return a}};
+  const un=()=>s[i]=='−'?(i++,{o:'neg',a:un()}):pow();
+  const pow=()=>{let a=prim();while(s[i]=='%'){i++;a={o:'%',a}}return s[i]=='^'?(i++,bin('^',a,un())):a};
+  const close=()=>{if(s[i]==')')i++;else if(i<s.length)bad()};
+  const prim=()=>{const c=s[i++];
+    if(c==null)bad();
+    if(/^[\d,]/.test(c))return{v:parseFloat(c.replace(',','.'))};
+    if(c=='π'||c=='e')return{v:c=='π'?Math.PI:Math.E,n:c};
+    if(c=='('){const a=expr();close();return a}
+    if(F.includes(c)){if(s[i++]!='(')bad();const a=expr();close();return{o:c,a}}
+    bad()};
+  const r=expr();if(i<s.length)bad();return r;
+}
+const P={'+':1,'−':1,'×':2,'÷':2,neg:3,'^':4};
+function show(n,min=0){
+  if(!n.o){const x=n.n||fmt(n.v);return min>1&&(x[0]=='-'||x.includes('×'))?'('+x+')':x}
+  if(F.includes(n.o))return n.o+'('+show(n.a)+')';
+  if(n.o=='%')return show(n.a,5)+'%';
+  const p=P[n.o];
+  const x=n.o=='neg'?'−'+show(n.a,3):n.o=='^'?show(n.a,5)+'^'+show(n.b,4):show(n.a,p)+' '+n.o+' '+show(n.b,p+1);
+  return p<min?'('+x+')':x;
+}
+function calc(o,a,b){
+  const k=deg?Math.PI/180:1;
+  if(o=='÷'&&b==0)throw Error('На ноль делить нельзя');
+  if(o=='tan'&&Math.abs(Math.cos(a*k))<1e-12)throw Error('Тангенс не определён');
+  const r={'+':()=>a+b,'−':()=>a-b,'×':()=>a*b,'÷':()=>a/b,'^':()=>a**b,neg:()=>-a,'%':()=>a/100,
+    sin:()=>Math.sin(a*k),cos:()=>Math.cos(a*k),tan:()=>Math.tan(a*k),asin:()=>Math.asin(a)/k,acos:()=>Math.acos(a)/k,atan:()=>Math.atan(a)/k,
+    ln:()=>Math.log(a),log:()=>Math.log10(a),'√':()=>Math.sqrt(a),abs:()=>Math.abs(a)}[o]();
+  if(!isFinite(r))throw Error('Нет такого значения');
+  return Math.abs(r)<1e-12?0:r;
+}
+const NAME={'+':'Сложение','−':'Вычитание','×':'Умножение','÷':'Деление','^':'Степень',neg:'Смена знака','%':'Проценты','√':'Квадратный корень',abs:'Модуль',ln:'Натуральный логарифм',log:'Десятичный логарифм'};
+function step(n){
+  for(const k of ['a','b']){
+    const c=n[k];if(!c||!c.o)continue;
+    if(k=='b'&&c.o=='%'&&(n.o=='+'||n.o=='−')){
+      if(c.a.o)return step(c);
+      const v=n.a.v*c.a.v/100,note=`Проценты: ${show(c)} от ${show(n.a)} = ${fmt(v)}`;
+      n.b={v};return note;
+    }
+    const s=step(c);if(s)return s;
+    const note=`${NAME[c.o]||'Функция '+c.o}: ${show(c)} = `;
+    const v=calc(c.o,c.a.v,c.b&&c.b.v);n[k]={v};return note+fmt(v);
+  }
+}
+function solve(tk){
+  const root={o:'root',a:parse(tk)},steps=[];
+  let note;
+  const start=show(root.a);
+  for(;;){
+    if(!root.a.o)break;
+    if(root.a.a.o||root.a.b&&root.a.b.o){note=step(root.a)}
+    else{const c=root.a,head=`${NAME[c.o]||'Функция '+c.o}: ${show(c)} = `;root.a={v:calc(c.o,c.a.v,c.b&&c.b.v)};note=head+fmt(root.a.v)}
+    steps.push([note,show(root.a)]);
+  }
+  return{v:root.a.v,start,steps};
+}
+function draw(){
+  $('ex').textContent=t.join('')||'0';
+  let r='';
+  if(t.length)try{r='= '+fmt(solve(t).v)}catch(e){}
+  $('res').textContent=done?'':r;
+  $('how').hidden=!(done&&last);
+}
+const asTokens=v=>{const s=fmt(v).replace('-','−');return /[−×]/.test(s)?['(',...s,')']:[...s]};
+function press(k){
+  const prev=t[t.length-1]||'',isVal=/[\d,)πe%]$/.test(prev);
+  if(k=='C'){t=[];done=false;last=null;return draw()}
+  if(k=='='){
+    if(!t.length||done)return;
+    try{
+      const r=solve(t);last={q:t.join(''),deg,...r};
+      hist.unshift(last);hist=hist.slice(0,30);save();
+      t=asTokens(r.v);done=true;draw();
+    }catch(e){$('res').textContent=e.message}
+    return;
+  }
+  if(done&&(/^[\dπ(,]$/.test(k)||k=='e'||k.endsWith('(')))t=[];
+  done=false;
+  if(k=='⌫')t.pop();
+  else if(k=='( )'){const open=t.join('').split('(').length-t.join('').split(')').length;t.push(open>0&&isVal?')':'(')}
+  else if(k==','){const m=t.join('').match(/[\d,]*$/)[0];if(!m.includes(','))t.push(...(m?[',']:['0',',']))}
+  else if(k=='±'){
+    let i=t.length;while(i&&/^[\d,πe]$/.test(t[i-1]))i--;
+    if(t[i-1]=='−'&&t[i-2]=='(')t.splice(i-2,2);else t.splice(i,0,'(','−');
+  }
+  else if(/^[+−×÷^]/.test(k)){
+    if(/^[+−×÷^]$/.test(prev))t.pop();
+    if(!t.length&&k!='−')t.push('0');
+    if(k=='^2')t.push('^','2');else if(k=='^-1')t.push('^','(','−','1',')');else t.push(k);
+  }
+  else if(k=='e^(')t.push('e','^','(');
+  else if(k.endsWith('('))t.push(k.slice(0,-1),'(');
+  else{if(/\d/.test(k)&&/[)πe%]$/.test(prev))t.push('×');t.push(k)}
+  draw();
+}
+function add(box,label,fn,cls){const b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=()=>fn(b);$(box).append(b);return b}
+['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','( )','0',',','='].forEach(k=>add('keys',k,()=>press(k),'÷×−+'.includes(k)?'o':k=='='?'o eq':''));
+function sci(){
+  $('sci').innerHTML='';
+  add('sci','⇆',()=>{inv=!inv;sci()},inv?'on':'');
+  add('sci',deg?'Deg':'Rad',()=>{deg=!deg;done=false;sci();draw()});
+  const trig=n=>inv?[n+'⁻¹','a'+n+'(']:[n,n+'('];
+  [['√','√('],['|x|','abs('],trig('sin'),trig('cos'),trig('tan'),['π','π'],['ln','ln('],['log','log('],['1/x','^-1'],['e','e'],['eˣ','e^('],['x²','^2'],['xʸ','^'],['+/−','±']].forEach(([l,k])=>add('sci',l,()=>press(k)));
+}
+sci();
+function save(){try{localStorage.setItem('h',JSON.stringify(hist))}catch(e){}}
+function row(tag,main,small,i){const d=document.createElement(tag),s=document.createElement('small');d.className='item';d.style.animationDelay=Math.min(i,10)*70+'ms';s.textContent=small;d.append(s,main);$('list').append(d);return d}
+function open(title,clear){$('st').textContent=title;$('clr').hidden=clear===false;$('clr').disabled=!clear;sure=false;$('clr').innerHTML=bin;$('clr').classList.remove('on');$('list').innerHTML='';$('sheet').classList.add('open')}
+const close=()=>$('sheet').classList.remove('open');
+$('x').onclick=close;
+$('bm').onclick=()=>{const o=$('wrap').classList.toggle('open');$('bm').classList.toggle('on',o);$('bm').setAttribute('aria-expanded',o)};
+$('bh').onclick=()=>{
+  open('История',hist.length);
+  if(!hist.length)row('div','Решите пример, и он появится здесь','',0);
+  hist.forEach((h,i)=>row('button','= '+fmt(h.v),h.q,i).onclick=()=>{t=asTokens(h.v);done=true;last=h;close();draw()});
+};
+const bin=$('clr').innerHTML;let sure=false;
+$('clr').onclick=()=>{
+  if(!sure){sure=true;$('clr').textContent='Удалить всё?';$('clr').classList.add('on');return}
+  hist=[];last=null;save();$('bh').click();draw();
+};
+$('how').onclick=()=>{
+  open('Решение',false);
+  row('div',last.start,'Пример'+(/sin|cos|tan/.test(last.q)?(last.deg?' (в градусах)':' (в радианах)'):''),0);
+  last.steps.forEach(([n,e],i)=>row('div','= '+e,`Шаг ${i+1}. ${n}`,i+1));
+  row('div','Ответ: '+fmt(last.v),'',last.steps.length+1);
+};
+addEventListener('keydown',e=>{
+  const k={'*':'×','/':'÷','-':'−','.':',',Enter:'=',Backspace:'⌫'}[e.key]||e.key;
+  if(k=='Escape')return close();
+  if(/^[\d+−×÷^%,=⌫]$/.test(k)||k=='('||k==')'){e.preventDefault();done&&/[()]/.test(k)&&(done=false);k==')'?(t.push(k),draw()):press(k)}
+});
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
